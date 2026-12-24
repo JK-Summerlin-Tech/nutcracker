@@ -20,3 +20,11 @@ Use Node 22.16 or later. Run `npm ci`, `npm test` and `npm run build`. The build
 
 In the repository's **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/docs**, then save. Commit the regenerated `docs/index.html` after changes. The published game contains no account credentials, analytics or external assets.
 
+## Test coverage
+
+- `npm test` checks board geometry, card timing, save replay, blocking, quest recovery and game outcomes.
+- `npm run playtest` runs 60 complete games with a simple deterministic strategy.
+- `npm run browser-test` exercises the portable build over HTTP in Edge and WebKit. Install Edge and run `npx playwright install webkit` first. The tests use disposable browser contexts.
+- `npm run lan` starts Vite for Wi-Fi playtesting. Use it only on a trusted network. Run `npm run build` again after making changes to the source.
+
+To inspect the design, start with `data.ts` for card definitions, `engine.ts` for turn resolution and `board.ts` for the seeded map. All artwork is generated locally in `art.ts`. The three enemy families share simplified illustrations. The Queen and King can each appear only once per game.
