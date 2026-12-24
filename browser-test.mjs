@@ -41,10 +41,18 @@ try {
           path: 'test-results/' + engine.name() + '-' + label + '.png',
           animations: 'disabled',
         })
-      await page.goto(url)
+      await page.goto(process.env.GAME_URL || url)
       await tap('color:3')
       await tap('start')
       await tap('respond')
+      await tap('options')
+      await tap('guide')
+      await tap('eventList')
+      assert.match(await page.locator('.dialog').innerText(), /The Royal Ledger/)
+      await tap('guide')
+      await tap('foeList')
+      assert.match(await page.locator('.dialog').innerText(), /Old Man Hoarfrost/)
+      await tap('close')
       await tap('move')
       const s = await save(),
         a = s.tiles[0].links[0]

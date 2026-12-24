@@ -6,6 +6,9 @@ import {
   items,
   quests,
   guards,
+  mint,
+  extraEvents,
+  enemyOrders,
   foes,
   events,
   weather,
@@ -167,7 +170,7 @@ function panel() {
   const heroes = (option: (i: number) => string) => s.heroes.map((_, i) => option(i)).join('')
   const pickHero = (i: number) =>
     svg(pawn(s.heroes[i].color)) + name(i) + ' · ' + s.heroes[i].hp + ' HP'
-  const enemy = (u: Unit, weapon = '') => {
+  const enemy = (u: Unit, weapon = '', catalog = false) => {
     const f = foes[u.kind],
       d = r.dist(p.at, u.at)
     const special =
@@ -180,14 +183,22 @@ function panel() {
             : u.kind === 'king'
               ? 'Hunts quest carriers.'
               : 'Pursues the nearest hero.'
+    const once = f.unique
+      ? '<small>Once per game' + (s.seen.includes(u.kind) ? ' · Appeared' : '') + '</small>'
+      : ''
+    const reward =
+      (f.bonusClues ? ' Gain ' + (1 + f.bonusClues) + ' clues in total.' : '') +
+      (f.meltOnDefeat ? ' Defeat to remove ' + -f.meltOnDefeat + ' melt.' : '')
     return (
-      `<div class="card">${art(u.kind)}<div><b>${f.name} · ${u.hp} HP</b><p>${f.family} · ATK ${f.atk + (['Winter Patrol', 'Belligerent Blizzard'].includes(s.sky) ? 2 : 0)} · DEF ${f.def} · Speed ${f.speed} · Damage ${f.damage}<br>${special} ${u.loot.join(', ')}</p></div></div>` +
-      btn(
-        'strike:' + u.id + ':' + (weapon ? hand.indexOf(weapon) : -1),
-        'Attack · ' + d + ' spaces away',
-        !s.actions || d > (weapon ? 4 : 1),
-        'wide',
-      )
+      `<div class="card">${art(u.kind)}<div>${once}<b>${f.name} · ${u.hp} HP</b><p>${f.family} · ATK ${f.atk + (!catalog && ['Winter Patrol', 'Belligerent Blizzard'].includes(s.sky) ? 2 : 0)} · DEF ${f.def} · Range ${f.range ?? 1} · Speed ${f.speed} · Damage ${f.damage}<br>${special}${reward} ${u.loot.join(', ')}</p></div></div>` +
+      (catalog
+        ? ''
+        : btn(
+            'strike:' + u.id + ':' + (weapon ? hand.indexOf(weapon) : -1),
+            'Attack · ' + d + ' spaces away',
+            !s.actions || d > (weapon ? 4 : 1),
+            'wide',
+          ))
     )
   }
   if (t) {
@@ -216,12 +227,16 @@ function panel() {
       `<div class="badge">${sky ? scene(label) : art(foe || (label === 'Mouse Maid' ? label : event ? 'event' : label.includes('Hero') ? 'threat' : 'frost'))}</div>` +
       title(
         event
-          ? 'Event'
+          ? extraEvents[label]?.unique
+            ? 'Event · Once per game'
+            : 'Event'
           : sky
             ? 'Environment · Round ' + s.round
-            : s.phase === 'Enemies'
-              ? 'Enemy phase'
-              : 'Adventure',
+            : foe && foes[foe].unique
+              ? 'Unique enemy'
+              : s.phase === 'Enemies'
+                ? 'Enemy phase'
+                : 'Adventure',
         label,
       ) +
       (t.dice ? dice(t.dice, t.rollType) : '') +
@@ -241,7 +256,56 @@ function panel() {
         `<p>${saveError ? 'Saving is unavailable. Keep this tab open.' : 'Saved automatically in this browser.'}</p>` +
         btn('close', 'Resume', false, 'primary wide') +
         btn('help', 'How to play', false, 'wide') +
+        btn('guide', 'Card guide', false, 'wide') +
         btn('restart', 'New game', false, 'wide')
+      )
+    case 'guide':
+      return (
+        title('Card guide', 'Land of Sweets') +
+        btn('eventList', Object.keys(events).length + ' events', false, 'wide') +
+        btn('foeList', Object.keys(foes).length + ' enemies & orders', false, 'wide') +
+        btn('itemList', Object.keys(items).length + ' items', false, 'wide')
+      )
+    case 'eventList':
+      return (
+        title('Card guide', 'Events') +
+        btn('guide', 'Go back') +
+        Object.entries(events)
+          .map(
+            ([id, text]) =>
+              `<div class="card">${art(id === 'Mouse Maid' ? id : 'event')}<div>${extraEvents[id]?.unique ? '<small>Once per game' + (s.seen.includes('event:' + id) ? ' · Drawn' : '') + '</small>' : ''}<b>${id}</b><p>${text}</p></div></div>`,
+          )
+          .join('')
+      )
+    case 'foeList':
+      return (
+        title('Card guide', 'Enemy orders') +
+        btn('guide', 'Go back') +
+        [
+          { name: 'Marching Orders', text: 'Activate up to three enemies immediately.' },
+          ...Object.values(enemyOrders),
+        ]
+          .map(
+            (x) =>
+              '<div class="card">' +
+              art('threat') +
+              '<div><b>' +
+              x.name +
+              '</b><p>' +
+              x.text +
+              '</p></div></div>',
+          )
+          .join('') +
+        title('Base stats', 'Enemies') +
+        Object.entries(foes)
+          .map(([kind, f]) => enemy({ kind, id: 0, at: 0, hp: f.hp, loot: [] }, '', true))
+          .join('')
+      )
+    case 'itemList':
+      return (
+        title('Card guide', 'Items') +
+        btn('guide', 'Go back') +
+        Object.keys(items).map(card).join('')
       )
     case 'restart':
       return (
@@ -259,6 +323,9 @@ function panel() {
       )
     case 'quest':
       return (
+        '<div class="bigclock">' +
+        clock(s.melt) +
+        '</div>' +
         title('Melt ' + s.melt + '/12 · Clues ' + s.clues, 'Save the princess') +
         quests
           .map((k) => {
@@ -306,6 +373,7 @@ function panel() {
                         'Use',
                         (k === taffy && !s.steps) ||
                           (k === wings && s.flying) ||
+                          (k === mint && !s.melt) ||
                           (k === sugar && s.actions === 3) ||
                           ([musket, cannon].includes(k) && !s.actions),
                         'primary',

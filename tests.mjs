@@ -320,3 +320,71 @@ game((s, r, p, a) => {
   assert.equal(s.units.length, 0)
 })
 console.log('Passed phalanx blocking, Wings and stolen nut recovery')
+
+import { foes, extraEvents, events, mint, enemyOrders } from './data.ts'
+// Play through two event decks. Saving on the reveal must not return the card to the deck.
+game((s, r, p, a) => {
+  const once = Object.keys(extraEvents).filter((id) => extraEvents[id].unique)
+  const drawn = []
+  for (let i = 0; i < 2 * Object.keys(events).length - once.length; i++) {
+    s.heroes[0].at = 0
+    s.heroes[0].hp = 3
+    s.steps = 1
+    s.melt = 5
+    s.tokens = []
+    s.units = []
+    r.add('event', a)
+    r.step(a)
+    const event = s.q[0].title
+    drawn.push(event)
+    const copy = JSON.parse(JSON.stringify(s)),
+      rr = rules(copy)
+    assert.equal(copy.q[0].title, event)
+    finish(copy, rr)
+    Object.assign(s, copy)
+  }
+  for (const event of Object.keys(events))
+    assert.equal(drawn.filter((k) => k === event).length, once.includes(event) ? 1 : 2, event)
+})
+for (const kind of Object.keys(foes).filter((k) => foes[k].unique))
+  game((s, r) => {
+    assert(r.spawn(kind))
+    s.units = []
+    const copy = structuredClone(s),
+      rr = rules(copy)
+    copy.decks.enemy = [kind, 'fencer']
+    copy.q.push({ type: 'enemyCard' })
+    rr.pump()
+    assert.equal(copy.units[0].kind, 'fencer')
+    assert(!rr.spawn(kind))
+    assert(rules(fresh()).spawn(kind))
+  })
+game((s, r, p, a) => {
+  s.melt = 4
+  p.hand = [mint]
+  r.use(mint)
+  assert.equal(s.melt, 3)
+  assert(!p.hand.length)
+  r.spawn('yeti')
+  s.units[0].at = a
+  s.units[0].hp = 1
+  s.random = 3
+  r.attack(s.units[0].id)
+  assert.equal(s.melt, 1)
+})
+game((s, r, p, a) => {
+  r.spawn('bones')
+  s.units[0].hp = 1
+  for (let i = 1; i < 10; i++) r.spawn('gnome')
+  assert.equal(s.units.length, 10)
+  for (const k of Object.keys(enemyOrders)) {
+    s.decks.enemy = [k]
+    s.q.push({ type: 'enemyCard' })
+    r.pump()
+    if (k === 'howl') assert.equal(s.q.filter((x) => x.type === 'act').length, 3)
+    finish(s, r)
+  }
+  assert.equal(s.units[0].hp, 2)
+  assert.equal(s.tokens.filter((t) => t.kind === 'threat').length, 2)
+})
+console.log('Verified all unique events, all unique enemies, enemy orders and Midnight Mint')

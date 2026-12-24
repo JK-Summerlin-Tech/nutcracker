@@ -11,6 +11,11 @@ A silent cooperative board game for three heroes on a shared iPad or computer. F
 - Beat enemies to earn clues. Reveal an item with room in hand to check 3d6 plus clues against 18. Finding the nut resets clues to −3. Tap Clues to locate discovered quest items.
 - Block a pursuing enemy with another hero. Losing the last heart sends a hero to jail with two hearts and all unused actions. Frost turns the clock back one position.
 - Tap the weather for recent rolls, the plus sign for a closer view, or the question mark for rules. Progress saves in the current browser for this site. Local and hosted saves are separate.
+- Open the menu and choose **Card guide** to inspect 16 events, 17 enemy types, four orders and 16 items including the two quest items. The guide records which once-per-game cards have appeared.
+
+## Once per game
+
+The Last Chime, The Royal Ledger, Midwinter Feast and The Snowmaker leave the deck when drawn. Mouserinks, the Rat King, Old Man Hoarfrost, the Clockwork Maestro and the Duke of Roquefort retire their spawn cards only after they actually enter play. A failed placement at the enemy cap leaves the unit eligible for a later shuffle. Starting a fresh adventure resets both lists.
 
 ## Development
 

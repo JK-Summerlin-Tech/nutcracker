@@ -2,6 +2,9 @@ import { board, distances } from './board.ts'
 import {
   foes,
   enemyDeck,
+  enemyOrders,
+  extraEvents,
+  mint,
   events,
   weather,
   quests,
@@ -81,9 +84,15 @@ export function rules(s: Game) {
     return a[rand(a.length)]
   }
   function draw(name: string, deck: string[]) {
-    if (!s.decks[name]?.length) s.decks[name] = [...deck]
+    // A draw may resume a saved deck or refill it. Retire unique cards in both cases.
+    const eligible = (id: string) =>
+      name === 'event' ? !s.seen.includes('event:' + id) : name !== 'enemy' || !s.seen.includes(id)
+    s.decks[name] = (s.decks[name] ?? []).filter(eligible)
+    if (!s.decks[name].length) s.decks[name] = deck.filter(eligible)
     const a = s.decks[name]
-    return a.splice(rand(a.length), 1)[0]
+    const id = a.splice(rand(a.length), 1)[0]
+    if (name === 'event' && extraEvents[id]?.unique) s.seen.push('event:' + id)
+    return id
   }
   function log(t: string) {
     s.log.unshift(t)
@@ -266,7 +275,56 @@ export function rules(s: Game) {
     const before = s.dice
     let msg = ''
     const [n, m] = moveDice()
-    if (title === 'Thin Ice') {
+    const card = extraEvents[title]
+    if (card) {
+      const total = card.minimum === undefined ? undefined : roll('Event')
+      const passed = total === undefined || total >= card.minimum!
+      const messages: string[] = []
+      const pending: Task[] = []
+      for (const { type, amount } of passed ? card.pass : (card.fail ?? [])) {
+        const signed = amount > 0 ? '+' + amount : String(amount)
+        switch (type) {
+          case 'clues':
+            s.clues += amount
+            messages.push('Clues ' + signed)
+            break
+          case 'melt':
+            melt(amount)
+            messages.push('Clock ' + s.melt + '/12')
+            break
+          case 'steps':
+            s.steps = Math.max(0, s.steps + amount)
+            messages.push(s.steps + ' steps left')
+            break
+          case 'healAll':
+            for (const hero of s.heroes) hero.hp = Math.min(3, hero.hp + amount)
+            messages.push('Everyone heals up to ' + amount + ' HP')
+            break
+          case 'threat':
+          case 'frost': {
+            let added = 0
+            for (let i = 0; i < amount; i++) if (add(type)) added++
+            messages.push(added + ' new ' + type + ' token' + (added === 1 ? '' : 's'))
+            break
+          }
+          case 'damage':
+            pending.push({ type: 'hurt', value: amount, hero: s.active, id: 2 })
+            messages.push('Incoming damage • ' + amount)
+            break
+          case 'reward':
+          case 'enemyCard':
+            for (let i = 0; i < amount; i++) pending.push({ type })
+            messages.push(type === 'reward' ? 'Draw an item' : 'Draw an enemy card')
+            break
+        }
+        if (s.result) break
+      }
+      s.q.unshift(...pending)
+      msg =
+        (total === undefined ? '' : total + ' against ' + card.minimum + ' • ') +
+        messages.join('. ') +
+        '.'
+    } else if (title === 'Thin Ice') {
       if (roll('Event', n, m) >= 3) {
         msg = 'Safe crossing! Draw an item.'
         s.q.unshift({ type: 'reward' })
@@ -313,7 +371,21 @@ export function rules(s: Game) {
   }
   function enemyCard() {
     const k = draw('enemy', enemyDeck)
-    if (k === 'march') {
+    const order = enemyOrders[k]
+    if (order) {
+      if (order.family)
+        s.q.unshift(
+          ...s.units
+            .filter((u) => foes[u.kind].family === order.family)
+            .slice(0, 3)
+            .map((u) => ({ type: 'act', id: u.id })),
+        )
+      if (order.heal)
+        for (const u of s.units)
+          if (foes[u.kind].family === 'Doll') u.hp = Math.min(foes[u.kind].hp, u.hp + order.heal)
+      for (let i = 0; i < (order.threats ?? 0); i++) add('threat')
+      note(order.name, order.text)
+    } else if (k === 'march') {
       s.q.unshift(...s.units.slice(0, 3).map((u) => ({ type: 'act', id: u.id })))
       note('Marching Orders', 'Up to three enemies activate immediately.')
     } else note(foes[k].name, spawn(k) ? 'A new enemy enters the board.' : 'No new unit can enter.')
@@ -337,7 +409,7 @@ export function rules(s: Game) {
     for (let i = 0; i <= f.speed; i++) {
       const p = [...s.heroes].sort(near)[0]
       const hero = s.heroes.indexOf(p)
-      if (!u.loot.length && dist(u.at, p.at) <= 1) {
+      if (!u.loot.length && dist(u.at, p.at) <= (f.range ?? 1)) {
         const atk = f.atk + (['Belligerent Blizzard', 'Winter Patrol'].includes(s.sky) ? 2 : 0)
         const total = roll('Defend')
         let msg = 'Safe!'
@@ -381,7 +453,9 @@ export function rules(s: Game) {
       log(f.name + ' • hit ' + total + ' • ' + u.hp + ' HP left')
       return
     }
-    s.clues++
+    const gain = 1 + (f.bonusClues ?? 0)
+    s.clues += gain
+    if (f.meltOnDefeat) melt(f.meltOnDefeat)
     const dead = s.units.filter(
       (x) => x === u || (u.kind === 'queen' && foes[x.kind].family === 'Rat'),
     )
@@ -396,7 +470,12 @@ export function rules(s: Game) {
         total +
         ' against ' +
         f.def +
-        '. +1 clue.' +
+        '. +' +
+        gain +
+        ' clue' +
+        (gain === 1 ? '' : 's') +
+        '. ' +
+        (f.meltOnDefeat ? 'Melt ' + f.meltOnDefeat + '.' : '') +
         (dead.length > 1 ? ' All rats removed. Two bonus draws!' : ''),
     )
     Object.assign(s.q[0], { dice: s.dice, rollType: 'Attack' })
@@ -409,6 +488,7 @@ export function rules(s: Game) {
     if (!h().hand.includes(k)) return
     const p = s.heroes[i]
     if (k === sugar && s.actions < 3) s.actions++
+    else if (k === mint && s.melt > 0) melt(-1)
     else if (k === taffy && s.steps) s.steps += 4
     else if (k === wings) s.flying = true
     else if (

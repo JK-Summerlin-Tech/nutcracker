@@ -55,6 +55,45 @@ const rat =
   dot(0, 11, 3, ink) +
   path('M4 9L19 6M4 11L18 13M-4 9L-19 6M-4 11L-18 13', 'none', ink, 1)
 function beast(k: string) {
+  if (k === 'duke')
+    return (
+      rat +
+      path('M-13 -8V-16L0 -13L13 -16V-8Z', '#873673', gold) +
+      dot(7, 2, 5, 'none', gold) +
+      path('M12 2L17 14', 'none', gold, 1)
+    )
+  if (k === 'archer')
+    return (
+      g(-3, 0, 0.75, rat) +
+      path('M11 -16Q26 0 11 16Z', 'none', gold, 2) +
+      path('M0 1H20L16 -2', 'none', snow, 2)
+    )
+  if (k === 'yeti')
+    return (
+      path(
+        'M-18 11L-14 -10L-7 -16L-2 -12L6 -19L9 -12L16 -7L18 10L9 8L7 16L0 11L-9 18L-10 8Z',
+        snow,
+        '#7197ab',
+      ) +
+      dot(0, 0, 10, '#92dbeb') +
+      dot(-5, -3, 2, ink) +
+      dot(5, -3, 2, ink) +
+      path('M-6 5Q0 1 6 5', 'none', ink, 2)
+    )
+  if (k === 'ballerina')
+    return (
+      path('M0 1L-9 16M0 1L12 14M-12 -13L0 -2L12 -13', 'none', snow, 3) +
+      path('M-6 -5H6L4 1L15 9H-15L-4 1Z', '#ffacbd', gold) +
+      dot(0, -17, 4, gold) +
+      dot(0, -10, 5, '#ffddb2', ink)
+    )
+  if (k === 'maestro')
+    return (
+      dot(0, 1, 14, gold, ink) +
+      dot(0, 1, 11, snow) +
+      path('M0 -6V1L7 5M-14 -10H14M-7 -10V-18H7V-10', ink, ink, 2) +
+      path('M-11 11L11 18V11L-11 18Z', red)
+    )
   if (k === 'queen' || k === 'king')
     return (
       (k === 'queen'
@@ -112,7 +151,13 @@ export function icon(k: string, i = 0) {
     b = [gold, '#ffe99c', '#ffd799'][i % 3]
   let body = '',
     bg = a
-  if (k === 'frost') {
+  if (k === 'Midnight Mint') {
+    bg = '#18214a'
+    body =
+      dot(0, 0, 15, snow, '#89fade') +
+      many(6, (j) => g(0, 0, 1, path('M0 0Q6 -3 1 -15L8 -12Q11 -6 0 0', teal), j * 60)) +
+      sparkle
+  } else if (k === 'frost') {
     bg = ['#125289', '#26587d', '#475095'][i % 3]
     body =
       `<g style="color:${[snow, '#afffff', gold][i % 3]}">${flake}${g(0, 0, 0.47, flake, 30)}</g>` +
@@ -414,9 +459,14 @@ export function clock(v: number) {
   return svg(
     path('M-17 -10L-36 -27L-11 -21L0 -26L11 -21L36 -27L17 -10Z', '#985734', gold) +
       dot(0, 2, 23, '#955635', gold, 2) +
+      `<circle cx="0" cy="2" r="21" pathLength="12" stroke-dasharray="${v} 12" transform="rotate(-90 0 2)" stroke="#ff7864" stroke-width="3" fill="none"/>` +
       dot(0, 2, 19, '#fff2c9') +
-      many(12, (i) => g(0, 2, 1, path('M0 -18V-14', 'none', i < v ? red : ink, 1.8), i * 30)) +
-      g(0, 2, 1, path('M0 4V-15', 'none', red, 2.8), v * 30) +
+      many(
+        12,
+        (i) =>
+          `<text x="${14.8 * Math.sin((i * Math.PI) / 6)}" y="${3.85 - 14.8 * Math.cos((i * Math.PI) / 6)}" font-family="Georgia" font-size="5.4" font-weight="bold" text-anchor="middle" fill="${ink}">${i || 12}</text>`,
+      ) +
+      g(0, 2, 1, path('M0 4V-11', 'none', red, 2.8), v * 30) +
       dot(0, 2, 2, ink) +
       path('M-10 -30L0 -25L10 -30L7 -21L0 -17L-7 -21Z', '#975539', gold) +
       dot(-4, -24, 2, gold) +

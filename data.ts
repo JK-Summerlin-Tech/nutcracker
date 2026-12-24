@@ -31,6 +31,7 @@ export const items: Record<string, string> = {
   'Trading Turtle-Dove': 'Give one other item to a hero anywhere.',
   'Sugarglass Wings':
     'Ignore tokens and blockers for the rest of this move. Use before the first step or during movement.',
+  'Midnight Mint': 'Discard to turn the melt clock back one mark. Use when melt is above zero.',
 }
 export const [
   nut,
@@ -48,6 +49,7 @@ export const [
   sugar,
   dove,
   wings,
+  mint,
 ] = Object.keys(items)
 export const quests = [nut, key],
   guards = [armor, buckler, vest]
@@ -69,6 +71,7 @@ export const itemDeck = [
   sugar,
   dove,
   wings,
+  mint,
 ]
 export type Kind = 'Rat' | 'Doll' | 'Frost'
 type Definition = {
@@ -81,6 +84,9 @@ type Definition = {
   damage: number
   unique?: boolean
   thief?: boolean
+  range?: number
+  bonusClues?: number
+  meltOnDefeat?: number
 }
 export const foes: Record<string, Definition> = {
   fencer: { name: 'Rat Fencer', family: 'Rat', hp: 1, atk: 8, def: 7, speed: 6, damage: 1 },
@@ -139,8 +145,187 @@ export const foes: Record<string, Definition> = {
   gnome: { name: 'Woodcutter Gnome', family: 'Frost', hp: 1, atk: 10, def: 8, speed: 3, damage: 1 },
   bear: { name: 'Polar Bear', family: 'Frost', hp: 2, atk: 12, def: 10, speed: 3, damage: 2 },
   wolf: { name: 'Arctic Wolf', family: 'Frost', hp: 1, atk: 9, def: 8, speed: 5, damage: 1 },
+  archer: {
+    name: 'Hazelnut Archer',
+    family: 'Rat',
+    hp: 1,
+    atk: 9,
+    def: 8,
+    speed: 2,
+    damage: 1,
+    range: 3,
+  },
+  ballerina: {
+    name: 'Broken Ballerina',
+    family: 'Doll',
+    hp: 1,
+    atk: 10,
+    def: 9,
+    speed: 5,
+    damage: 1,
+    range: 0,
+    bonusClues: 1,
+  },
+  yeti: {
+    name: 'Old Man Hoarfrost',
+    family: 'Frost',
+    hp: 3,
+    atk: 12,
+    def: 11,
+    speed: 2,
+    damage: 2,
+    unique: true,
+    meltOnDefeat: -2,
+  },
+  maestro: {
+    name: 'The Clockwork Maestro',
+    family: 'Doll',
+    hp: 2,
+    atk: 11,
+    def: 10,
+    speed: 2,
+    damage: 1,
+    range: 2,
+    unique: true,
+    bonusClues: 2,
+  },
+  duke: {
+    name: 'Duke of Roquefort',
+    family: 'Rat',
+    hp: 2,
+    atk: 13,
+    def: 8,
+    speed: 4,
+    damage: 1,
+    unique: true,
+    thief: true,
+    bonusClues: 1,
+  },
 }
-export const enemyDeck = [...Object.keys(foes), 'fencer', 'wolf', 'fencer', 'march', 'march']
+
+// Orders take effect even if there are already ten enemies on the board.
+export const enemyOrders: Record<
+  string,
+  {
+    name: string
+    text: string
+    family?: Kind
+    heal?: number
+    threats?: number
+  }
+> = {
+  howl: {
+    name: 'Howl Across the Valley',
+    text: 'Up to three Frost enemies move and attack immediately.',
+    family: 'Frost',
+  },
+  workshop: {
+    name: 'The Toymaker’s Workshop',
+    text: 'Each damaged Doll recovers 1 HP, up to its starting health.',
+    heal: 1,
+  },
+  snares: {
+    name: 'Cheese Rind Snares',
+    text: 'The rats lay two new threat tokens on open spaces.',
+    threats: 2,
+  },
+}
+export const enemyDeck = [
+  ...Object.keys(foes),
+  'fencer',
+  'wolf',
+  'fencer',
+  'march',
+  'march',
+  ...Object.keys(enemyOrders),
+]
+
+// Event titles double as saved deck IDs. A unique event is spent when drawn,
+// regardless of whether its check succeeds. A missing minimum means no roll.
+export type Effect = {
+  type:
+    'clues' | 'melt' | 'steps' | 'healAll' | 'threat' | 'frost' | 'damage' | 'reward' | 'enemyCard'
+  amount: number
+}
+export const extraEvents: Record<
+  string,
+  {
+    text: string
+    unique?: boolean
+    minimum?: number
+    pass: Effect[]
+    fail?: Effect[]
+  }
+> = {
+  'The Last Chime': {
+    unique: true,
+    text: 'Ring the frozen bell. On 11+ remove 2 melt. Otherwise add 1 melt.',
+    minimum: 11,
+    pass: [{ type: 'melt', amount: -2 }],
+    fail: [{ type: 'melt', amount: 1 }],
+  },
+  'The Royal Ledger': {
+    unique: true,
+    text: 'A ledger reveals the smuggling route. Gain 3 clues, then draw an enemy card.',
+    pass: [
+      { type: 'clues', amount: 3 },
+      { type: 'enemyCard', amount: 1 },
+    ],
+  },
+  'Midwinter Feast': {
+    unique: true,
+    text: 'The villagers set a place for everyone. All heroes recover 2 HP. Draw an item.',
+    pass: [
+      { type: 'healAll', amount: 2 },
+      { type: 'reward', amount: 1 },
+    ],
+  },
+  'The Snowmaker': {
+    unique: true,
+    text: 'Wind up the snow machine. Two frost tokens appear, along with two threats.',
+    pass: [
+      { type: 'frost', amount: 2 },
+      { type: 'threat', amount: 2 },
+    ],
+  },
+  'Sleigh Run': {
+    text: 'On 10+ gain 3 steps on this move. Otherwise lose up to 2 remaining steps.',
+    minimum: 10,
+    pass: [{ type: 'steps', amount: 3 }],
+    fail: [{ type: 'steps', amount: -2 }],
+  },
+  'Tin Soldier Ambush': {
+    text: 'On 12+ seize a clue. Otherwise lose 1 HP. Jail here is the Lost Doll Desert.',
+    minimum: 12,
+    pass: [{ type: 'clues', amount: 1 }],
+    fail: [{ type: 'damage', amount: 1 }],
+  },
+  'The Lamplighter': {
+    text: 'On 9+ every hero recovers 1 HP. Otherwise a threat appears in the dark.',
+    minimum: 9,
+    pass: [{ type: 'healAll', amount: 1 }],
+    fail: [{ type: 'threat', amount: 1 }],
+  },
+  'Counterfeit Key': {
+    text: 'On 11+ spot the forgery and draw an item. Otherwise lose 2 clues.',
+    minimum: 11,
+    pass: [{ type: 'reward', amount: 1 }],
+    fail: [{ type: 'clues', amount: -2 }],
+  },
+  'Cracked Music Box': {
+    text: 'On 12+ silence the music and gain 2 clues. Otherwise draw an enemy card.',
+    minimum: 12,
+    pass: [{ type: 'clues', amount: 2 }],
+    fail: [{ type: 'enemyCard', amount: 1 }],
+  },
+  'The Baker’s Shortcut': {
+    text: 'Cut through the warm bakery. Gain 4 steps on this move and add 1 melt.',
+    pass: [
+      { type: 'steps', amount: 4 },
+      { type: 'melt', amount: 1 },
+    ],
+  },
+}
 export const events: Record<string, string> = {
   'Thin Ice':
     'Roll your next movement dice. On 3+ draw an item, otherwise lose 1 HP. Jail here is the Rat King’s Dungeon.',
@@ -149,6 +334,7 @@ export const events: Record<string, string> = {
   'Cold Snap': 'Roll 3d6. Below 11 lose 1 HP. Jail here is the Frozen Forest.',
   'Toy Trap': 'Roll 3d6. Below 10 go directly to the Lost Doll Desert.',
   'Lost Tracks': 'Lose one clue.',
+  ...Object.fromEntries(Object.entries(extraEvents).map(([name, card]) => [name, card.text])),
 }
 export const weather: Record<string, [number, string]> = {
   Snowfall: [1, 'Gentle snow. No change to rolls.'],

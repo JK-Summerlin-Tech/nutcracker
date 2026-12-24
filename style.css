@@ -902,3 +902,7 @@ footer button > svg {
 .board [data-tile]:hover {
   filter: brightness(1.05);
 }
+.bigclock {
+  width: 140px;
+  margin: auto;
+}
