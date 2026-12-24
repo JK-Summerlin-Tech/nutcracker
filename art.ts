@@ -54,7 +54,75 @@ const rat =
   dot(6, 1, 2, ink) +
   dot(0, 11, 3, ink) +
   path('M4 9L19 6M4 11L18 13M-4 9L-19 6M-4 11L-18 13', 'none', ink, 1)
+// A gumdrop has a rounded crown, flat base and a translucent edge of sugar.
+function gumdrop(fill: string, rim: string, detailed: boolean) {
+  return (
+    path('M-14 6Q-13 -12 0 -12Q13 -12 14 6Q14 10 0 10Q-14 10 -14 6Z', fill, '#311d50', 1.8) +
+    path('M-13 5Q0 9 13 5Q13 10 0 10Q-13 10 -13 5', rim) +
+    path('M-9 -1Q-8 -7 -2 -8', 'none', '#fff6efbb', 2.4) +
+    (detailed
+      ? many(18, (i) =>
+          dot(((i * 7) % 19) - 9, ((i * i * 5 + i) % 11) - 5, 0.52 + (i % 2) * 0.23, '#fff2e486'),
+        )
+      : '')
+  )
+}
+export function gumdropGolem(detailed = true) {
+  const purple = '#8b49be',
+    shadow = '#57287d',
+    violet = '#b774eb',
+    sugar = '#ffe1ff',
+    plum = '#331b4c'
+  const mirror = (b: string) => b + '<g transform="scale(-1 1)">' + b + '</g>'
+  const arms = mirror(
+    path('M-20 4L-37 1Q-47 11 -47 28Q-50 42 -37 42Q-29 42 -28 36L-24 19Z', shadow, plum, 2) +
+      path('M-46 23L-28 27L-30 34L-48 30Z', purple, plum) +
+      path('M-46 23L-29 27', 'none', gold, 2.5),
+  )
+  const body =
+    path('M-26 -1Q0 -13 26 -1L22 39Q0 49 -22 39Z', purple, plum, 2) +
+    path('M-20 37Q-5 40 10 33L19 15L22 39Q0 49 -22 39Z', shadow) +
+    mirror(path('M-9 6Q-22 14 -18 32', 'none', '#c489dc', 2))
+  const shoulders = mirror(g(-33, 3, 1.22, gumdrop(violet, shadow, detailed), -14))
+  const buttons = many(3, (i) =>
+    g(
+      0,
+      10 + i * 12,
+      0.5,
+      gumdrop(['#ffae3a', '#46d8b6', '#ff667a'][i], ['#c85826', '#138685', '#bf314d'][i], false),
+    ),
+  )
+  const head =
+    g(0, -13, 1.49, gumdrop('#9f5bd0', shadow, detailed)) +
+    mirror(
+      dot(-8, -12, 3.8, plum) +
+        dot(-8.7, -13, 1.25, snow) +
+        path('M-14 -19L-5 -17', 'none', plum, 2.4),
+    ) +
+    path('M-4 -5Q0 -7 4 -5', 'none', plum, 1.8)
+  const fez = g(
+    6,
+    -34,
+    0.83,
+    gumdrop('#ee3043', '#9f1630', detailed) +
+      path('M0 -11Q20 -22 23 -1', 'none', gold, 2.5) +
+      dot(0, -11, 2.5, gold) +
+      path('M23 -4Q18 1 19 11L29 8Q27 -2 23 -4Z', gold, '#703843', 1) +
+      dot(23, -3, 2.5, '#ffea8a'),
+    19,
+  )
+  return (
+    arms +
+    body +
+    shoulders +
+    buttons +
+    head +
+    fez +
+    (detailed ? g(-40, -5, 0.6, star) + g(37, 1, 0.5, star) + dot(-11, 15, 1, sugar) : '')
+  )
+}
 function beast(k: string) {
+  if (k === 'golem') return g(0, 0, 0.405, gumdropGolem(false))
   if (k === 'duke')
     return (
       rat +

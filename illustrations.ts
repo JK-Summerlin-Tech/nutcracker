@@ -1,6 +1,6 @@
 // Painted miniatures for card faces. Keep location markers simple at board scale.
 import { foes, places, items, weather, events } from './data.ts'
-import { svg, icon } from './art.ts'
+import { svg, icon, gumdropGolem } from './art.ts'
 const ink = '#252942',
   cream = '#fff1cd',
   gold = '#efb958',
@@ -325,14 +325,10 @@ function portrait(k: string): string {
         l('M-23 -18H24', cream, 6) +
         d(38, -24, 6, white)
       )
+    case 'golem':
+      return gumdropGolem()
     default:
-      return (
-        pair(e(-22, 21, 13, 20, '#a7404f', ink)) +
-        p('M-26 34L-18 -20Q0 -42 18 -20L26 34Z', '#d5704a') +
-        pair(d(-7, -9, 3, ink) + d(-12, 12, 5, teal, cream)) +
-        l('M-6 1H6', ink, 2) +
-        rep(14, (i) => d(((i * 9) % 29) - 14, ((i * i * 7) % 24) + 8, 1.2, cream))
-      )
+      return at(0, 0, icon(k), 1.8)
   }
 }
 
