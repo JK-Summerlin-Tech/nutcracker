@@ -48,14 +48,27 @@ try {
       await tap('options')
       await tap('guide')
       await tap('eventList')
+      assert.equal(await page.locator('.dialog .miniature').count(), 16)
+      await shot('event-guide')
       assert.match(await page.locator('.dialog').innerText(), /The Royal Ledger/)
       await tap('guide')
       await tap('foeList')
+      assert.equal(await page.locator('.dialog .miniature').count(), 21)
       assert.match(await page.locator('.dialog').innerText(), /Old Man Hoarfrost/)
+      await tap('guide')
+      await tap('itemList')
+      assert.equal(await page.locator('.dialog .miniature').count(), 16)
+      await tap('guide')
+      await tap('weatherList')
+      assert.equal(await page.locator('.dialog .miniature').count(), 4)
       await tap('close')
+      // Isolate movement from Blizzard penalties and random threats beside the palace.
+      const opening = await save()
+      opening.sky = 'Snowfall'
+      await load(opening)
       await tap('move')
       const s = await save(),
-        a = s.tiles[0].links[0]
+        a = s.tiles[0].links.find((i) => !s.tokens.some((t) => t.at === i))
       assert.equal(s.heroes[0].color, colors[3])
       await tile(a)
       assert.equal((await save()).steps, s.steps - 1)

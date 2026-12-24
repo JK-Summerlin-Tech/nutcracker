@@ -906,3 +906,37 @@ footer button > svg {
   width: 140px;
   margin: auto;
 }
+
+.badge svg.miniature {
+  width: min(230px, 48vw);
+  height: auto;
+  margin: 0 auto 10px;
+  filter: drop-shadow(0 4px 3px #4b23072a);
+}
+.card > svg.miniature {
+  width: clamp(92px, 13vw, 133px);
+  height: auto;
+  flex-shrink: 0;
+}
+.dialog:has(.card .miniature) {
+  width: min(520px, 94vw);
+}
+.dialog button > .card {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dialog button > .card > .miniature {
+  width: 90px;
+}
+@media (max-width: 500px) {
+  .card > svg.miniature {
+    width: 78px;
+  }
+  .card {
+    gap: 9px;
+  }
+  .card p {
+    font-size: 13px;
+  }
+}

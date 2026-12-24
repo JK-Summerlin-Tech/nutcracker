@@ -1,4 +1,5 @@
 import './style.css'
+import { illustration } from './illustrations.ts'
 import { create, rules, type Game, type Unit } from './engine.ts'
 import {
   colors,
@@ -166,7 +167,7 @@ function panel() {
     t = s.q[0],
     hand = p.hand
   const card = (k: string) =>
-    `<div class="card">${art(k)}<div><b>${k}</b><p>${items[k]}</p></div></div>`
+    `<div class="card">${illustration(k)}<div><b>${k}</b><p>${items[k]}</p></div></div>`
   const heroes = (option: (i: number) => string) => s.heroes.map((_, i) => option(i)).join('')
   const pickHero = (i: number) =>
     svg(pawn(s.heroes[i].color)) + name(i) + ' · ' + s.heroes[i].hp + ' HP'
@@ -190,7 +191,7 @@ function panel() {
       (f.bonusClues ? ' Gain ' + (1 + f.bonusClues) + ' clues in total.' : '') +
       (f.meltOnDefeat ? ' Defeat to remove ' + -f.meltOnDefeat + ' melt.' : '')
     return (
-      `<div class="card">${art(u.kind)}<div>${once}<b>${f.name} · ${u.hp} HP</b><p>${f.family} · ATK ${f.atk + (!catalog && ['Winter Patrol', 'Belligerent Blizzard'].includes(s.sky) ? 2 : 0)} · DEF ${f.def} · Range ${f.range ?? 1} · Speed ${f.speed} · Damage ${f.damage}<br>${special}${reward} ${u.loot.join(', ')}</p></div></div>` +
+      `<div class="card">${illustration(u.kind)}<div>${once}<b>${f.name} · ${u.hp} HP</b><p>${f.family} · ATK ${f.atk + (!catalog && ['Winter Patrol', 'Belligerent Blizzard'].includes(s.sky) ? 2 : 0)} · DEF ${f.def} · Range ${f.range ?? 1} · Speed ${f.speed} · Damage ${f.damage}<br>${special}${reward} ${u.loot.join(', ')}</p></div></div>` +
       (catalog
         ? ''
         : btn(
@@ -224,7 +225,7 @@ function panel() {
       sky = !!weather[label],
       foe = Object.keys(foes).find((k) => label.startsWith(foes[k].name))
     return (
-      `<div class="badge">${sky ? scene(label) : art(foe || (label === 'Mouse Maid' ? label : event ? 'event' : label.includes('Hero') ? 'threat' : 'frost'))}</div>` +
+      `<div class="badge">${illustration(foe || label)}</div>` +
       title(
         event
           ? extraEvents[label]?.unique
@@ -264,7 +265,27 @@ function panel() {
         title('Card guide', 'Land of Sweets') +
         btn('eventList', Object.keys(events).length + ' events', false, 'wide') +
         btn('foeList', Object.keys(foes).length + ' enemies & orders', false, 'wide') +
-        btn('itemList', Object.keys(items).length + ' items', false, 'wide')
+        btn('itemList', Object.keys(items).length + ' items', false, 'wide') +
+        btn('weatherList', '4 environments', false, 'wide')
+      )
+    case 'weatherList':
+      return (
+        title('Card guide', 'Environments') +
+        btn('guide', 'Go back') +
+        Object.entries(weather)
+          .map(
+            ([id, [v, text]]) =>
+              '<div class="card">' +
+              illustration(id) +
+              '<div><b>' +
+              id +
+              '</b><p>+' +
+              v +
+              ' melt. ' +
+              text +
+              '</p></div></div>',
+          )
+          .join('')
       )
     case 'eventList':
       return (
@@ -273,7 +294,7 @@ function panel() {
         Object.entries(events)
           .map(
             ([id, text]) =>
-              `<div class="card">${art(id === 'Mouse Maid' ? id : 'event')}<div>${extraEvents[id]?.unique ? '<small>Once per game' + (s.seen.includes('event:' + id) ? ' · Drawn' : '') + '</small>' : ''}<b>${id}</b><p>${text}</p></div></div>`,
+              `<div class="card">${illustration(id)}<div>${extraEvents[id]?.unique ? '<small>Once per game' + (s.seen.includes('event:' + id) ? ' · Drawn' : '') + '</small>' : ''}<b>${id}</b><p>${text}</p></div></div>`,
           )
           .join('')
       )
@@ -288,7 +309,7 @@ function panel() {
           .map(
             (x) =>
               '<div class="card">' +
-              art('threat') +
+              illustration(x.name) +
               '<div><b>' +
               x.name +
               '</b><p>' +
